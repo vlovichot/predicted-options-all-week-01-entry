@@ -52,6 +52,12 @@ function checkReceiptShape(raw: string): string {
   if (!/^mf1:[a-z2-7]{40}$/.test(nonce)) {
     throw new Error(`${RECEIPT_NAME} order does not carry an mf1:<base32> bind nonce`);
   }
+  const receipt = record.receipt as Record<string, unknown> | null;
+  const receiptNonce =
+    receipt !== null && typeof receipt === 'object' ? String(receipt.client_order_id ?? '') : '';
+  if (receiptNonce !== nonce) {
+    throw new Error(`${RECEIPT_NAME} order and receipt bind nonces disagree`);
+  }
   return String(record.handle);
 }
 
@@ -66,7 +72,7 @@ function main(): void {
   mkdirSync(outputDir, { recursive: true });
   const destination = join(outputDir, RECEIPT_NAME);
   writeFileSync(destination, bytes);
-  console.log(`copied ${RECEIPT_NAME} for @${handle} (${bytes.length} bytes) to ${destination}`);
+  console.log(`copied ${RECEIPT_NAME} for @${handle} (${bytes.length} bytes, bind verified) to ${destination}`);
 }
 
 try {
